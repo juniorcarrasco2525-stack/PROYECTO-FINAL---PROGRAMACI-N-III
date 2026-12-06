@@ -1,0 +1,12 @@
+node_modules
+coverage
+.git
+.github
+data
+logs
+tests
+docs
+evidencias
+monitoring
+*.md
+.env
