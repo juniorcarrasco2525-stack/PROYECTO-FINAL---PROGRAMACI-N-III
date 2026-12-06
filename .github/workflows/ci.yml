@@ -1,0 +1,93 @@
+# Pipeline CI/CD: se ejecuta en cada push y pull request hacia main.
+name: CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 22
+
+jobs:
+  lint:
+    name: Análisis estático (ESLint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm install
+      - name: ESLint
+        run: npm run lint
+
+  test:
+    name: Pruebas (Jest + Supertest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm install
+      - name: Pruebas unitarias
+        run: npm run test:unit
+      - name: Pruebas de integración
+        run: npm run test:integration
+      - name: Cobertura de código (umbral mínimo en package.json)
+        run: npm test
+      - name: Guardar informe de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura
+          path: coverage/
+          if-no-files-found: ignore
+
+  docker:
+    name: Imagen Docker (build, verificación y publicación)
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Nombre de la imagen en minúsculas
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Construir imagen
+        run: docker build -t "$IMAGE:${{ github.sha }}" .
+
+      - name: Verificar que el contenedor arranca y responde en /health
+        run: |
+          docker run -d --name verificacion -p 3000:3000 "$IMAGE:${{ github.sha }}"
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:3000/health; then echo; exit 0; fi
+            sleep 1
+          done
+          echo "El contenedor no respondió a tiempo" && docker logs verificacion && exit 1
+
+      - name: Verificar /metrics
+        run: curl -fsS http://localhost:3000/metrics | grep -q http_requests_total
+
+      - name: Iniciar sesión en GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publicar imagen (despliegue automatizado a ghcr.io)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker tag "$IMAGE:${{ github.sha }}" "$IMAGE:latest"
+          docker push "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:latest"
