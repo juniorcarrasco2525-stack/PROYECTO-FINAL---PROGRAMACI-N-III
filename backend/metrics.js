@@ -44,7 +44,7 @@ function createMetrics(contarPorEstado = () => ({})) {
     },
   });
 
-  /** Middleware Express que registra cada solicitud al terminar la respuesta. */
+  // Middleware Express que registra cada solicitud al terminar la respuesta. 
   function middleware(req, res, next) {
     const fin = duracion.startTimer();
     res.on('finish', () => {

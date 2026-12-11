@@ -3,7 +3,7 @@ const { ESTADOS } = require('./validators');
 
 const COLUMNAS_EDITABLES = ['titulo', 'descripcion', 'estado', 'prioridad'];
 
-/** Acceso a datos de la tabla "tareas". Recibe la conexión SQLite y un reloj inyectable. */
+//Acceso a datos de la tabla "tareas". Recibe la conexión SQLite y un reloj inyectable. 
 function createTaskRepository(db, { ahora = () => new Date().toISOString() } = {}) {
   const sqlInsertar = db.prepare(
     'INSERT INTO tareas (titulo, descripcion, estado, prioridad, fecha_creacion, fecha_actualizacion) VALUES (?, ?, ?, ?, ?, ?)'
@@ -24,16 +24,21 @@ function createTaskRepository(db, { ahora = () => new Date().toISOString() } = {
     return normalizar(sqlObtener.get(id));
   }
 
-  function listar({ estado, prioridad } = {}) {
+  function listar({ estado, prioridad, q } = {}) {
     const where = [];
     const params = [];
+    if (q) {
+      // Búsqueda por título (sin distinguir mayúsculas); se escapan los comodines de LIKE.
+      where.push("titulo LIKE ? ESCAPE '\\'");
+      params.push(`%${String(q).replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
+    }
     if (estado) { where.push('estado = ?'); params.push(estado); }
     if (prioridad) { where.push('prioridad = ?'); params.push(prioridad); }
     const sql = `SELECT * FROM tareas ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY id DESC`;
     return db.prepare(sql).all(...params).map(normalizar);
   }
 
-  /** Actualiza solo las columnas permitidas. Devuelve la tarea actualizada o null si no existe. */
+  // Actualiza solo las columnas permitidas. Devuelve la tarea actualizada o null si no existe. 
   function actualizar(id, cambios) {
     if (!obtener(id)) return null;
     const campos = COLUMNAS_EDITABLES.filter((c) => cambios[c] !== undefined);
@@ -50,12 +55,12 @@ function createTaskRepository(db, { ahora = () => new Date().toISOString() } = {
     return actualizar(id, { estado });
   }
 
-  /** Devuelve true si la tarea existía y fue eliminada. */
+  // Devuelve true si la tarea existía y fue eliminada. 
   function eliminar(id) {
     return Number(sqlEliminar.run(id).changes) > 0;
   }
 
-  /** Conteo por estado, incluyendo estados con cero tareas. */
+  // Conteo por estado, incluyendo estados con cero tareas. 
   function contarPorEstado() {
     const conteo = Object.fromEntries(ESTADOS.map((e) => [e, 0]));
     for (const fila of sqlContar.all()) conteo[fila.estado] = Number(fila.total);

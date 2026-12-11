@@ -1,5 +1,4 @@
 'use strict';
-
 const API = '/api/tareas';
 const ETIQUETAS_ESTADO = { pendiente: 'Pendiente', en_progreso: 'En progreso', completada: 'Completada' };
 const $ = (id) => document.getElementById(id);
@@ -34,7 +33,7 @@ function formatearFecha(iso) {
   return new Date(iso).toLocaleString('es-DO', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-// --- Validación del formulario (espejo de las reglas del servidor) ---
+//Validación del formulario 
 function validarFormulario() {
   const titulo = $('titulo').value.trim();
   const descripcion = $('descripcion').value.trim();
@@ -85,7 +84,7 @@ function editarTarea(tarea) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// --- Renderizado (siempre con textContent: evita inyección de HTML) ---
+//Renderizado 
 function crearElemento(etiqueta, clase, texto) {
   const el = document.createElement(etiqueta);
   if (clase) el.className = clase;
@@ -139,6 +138,8 @@ function renderizarTarea(tarea) {
 
 async function cargarTareas() {
   const params = new URLSearchParams();
+  const termino = $('buscar').value.trim();
+  if (termino) params.set('q', termino);
   if ($('f-estado').value) params.set('estado', $('f-estado').value);
   if ($('f-prioridad').value) params.set('prioridad', $('f-prioridad').value);
   try {
@@ -146,6 +147,9 @@ async function cargarTareas() {
     const lista = $('lista');
     lista.replaceChildren(...tareas.map(renderizarTarea));
     $('vacio').hidden = tareas.length > 0;
+    $('vacio').textContent = termino
+      ? 'No se encontraron tareas que coincidan con la búsqueda.'
+      : 'No hay tareas para mostrar.';
     $('contador').textContent = `(${tareas.length})`;
   } catch (err) {
     mostrarMensaje(`No se pudieron cargar las tareas: ${err.message}`, true);
@@ -201,6 +205,11 @@ form.addEventListener('submit', async (evento) => {
 
 $('cancelar').addEventListener('click', limpiarFormulario);
 $('titulo').addEventListener('input', () => { if ($('titulo').classList.contains('invalid')) validarFormulario(); });
+let temporizadorBusqueda;
+$('buscar').addEventListener('input', () => {
+  clearTimeout(temporizadorBusqueda);
+  temporizadorBusqueda = setTimeout(cargarTareas, 250);
+});
 $('f-estado').addEventListener('change', cargarTareas);
 $('f-prioridad').addEventListener('change', cargarTareas);
 

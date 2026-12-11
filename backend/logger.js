@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const winston = require('winston');
 
-/** Logger JSON con Winston: consola + archivos persistentes (app.log y error.log). */
+//Logger JSON con Winston.
 function createLogger() {
   const dir = process.env.LOG_DIR || path.join(__dirname, '..', 'logs');
   const enPruebas = process.env.NODE_ENV === 'test';

@@ -39,7 +39,7 @@ function esObjeto(body) {
   return body !== null && typeof body === 'object' && !Array.isArray(body);
 }
 
-/** Valida el cuerpo de una creación. Devuelve { valido, errores, valor }. */
+//Valida el cuerpo de una creación.  
 function validarCreacion(body) {
   const errores = [];
   if (!esObjeto(body)) return { valido: false, errores: ['El cuerpo de la solicitud debe ser un objeto JSON'], valor: null };
@@ -50,7 +50,7 @@ function validarCreacion(body) {
   return { valido: errores.length === 0, errores, valor: errores.length === 0 ? valor : null };
 }
 
-/** Valida una actualización parcial: solo se revisan los campos enviados (al menos uno). */
+// Valida una actualización parcial
 function validarActualizacion(body) {
   const errores = [];
   if (!esObjeto(body)) return { valido: false, errores: ['El cuerpo de la solicitud debe ser un objeto JSON'], valor: null };
@@ -65,7 +65,7 @@ function validarActualizacion(body) {
   return { valido: errores.length === 0, errores, valor: errores.length === 0 ? valor : null };
 }
 
-/** Valida el cuerpo de un cambio de estado. */
+// Valida el cuerpo de un cambio de estado. 
 function validarCambioEstado(body) {
   const errores = [];
   if (!esObjeto(body)) return { valido: false, errores: ['El cuerpo de la solicitud debe ser un objeto JSON'], valor: null };
@@ -73,7 +73,7 @@ function validarCambioEstado(body) {
   return { valido: errores.length === 0, errores, valor: errores.length === 0 ? { estado } : null };
 }
 
-/** Convierte el parámetro :id en entero positivo, o null si no es válido. */
+// Convierte el parámetro :id en entero positivo, o null si no es válido. 
 function parsearId(texto) {
   return /^[1-9]\d*$/.test(String(texto)) ? Number(texto) : null;
 }

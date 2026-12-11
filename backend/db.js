@@ -2,8 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 
-// SQLite integrado en Node.js (node:sqlite, Node >= 22.13): sin dependencias nativas que compilar.
-// Se usa process.getBuiltinModule para evitar que el resolvedor de Jest rechace el prefijo "node:sqlite".
+// SQLite integrado en Node.js.
 function loadSqlite() {
   if (typeof process.getBuiltinModule === 'function') {
     const mod = process.getBuiltinModule('node:sqlite');
@@ -29,7 +28,7 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS idx_tareas_estado ON tareas (estado);
 `;
 
-/** Abre (y crea si hace falta) la base de datos SQLite. Usa ':memory:' en pruebas. */
+//Abre y crea  la base de datos SQLite.
 function openDatabase(file = process.env.DB_PATH || DEFAULT_DB_PATH) {
   const { DatabaseSync } = loadSqlite();
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });

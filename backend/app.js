@@ -25,7 +25,7 @@ function createApp({ db = openDatabase(), logger = createLogger() } = {}) {
   app.use(express.json({ limit: '100kb' }));
   app.use(metrics.middleware);
 
-  // Registro de solicitudes HTTP (nivel según el código de estado).
+  // Registro de solicitudes HTTP.
   app.use((req, res, next) => {
     const t0 = process.hrtime.bigint();
     res.on('finish', () => {
@@ -43,7 +43,7 @@ function createApp({ db = openDatabase(), logger = createLogger() } = {}) {
 
   app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
-  // --- Salud y métricas ---
+  //Salud y métricas
   app.get('/health', (_req, res) => {
     try {
       db.prepare('SELECT 1').get();
@@ -64,7 +64,7 @@ function createApp({ db = openDatabase(), logger = createLogger() } = {}) {
     } catch (err) { next(err); }
   });
 
-  // --- API de tareas ---
+  //API de tareas 
   const api = express.Router();
 
   const idInvalido = (res) => res.status(400).json({ error: 'Identificador inválido', detalles: ['El id debe ser un entero positivo'] });
@@ -72,10 +72,11 @@ function createApp({ db = openDatabase(), logger = createLogger() } = {}) {
   const invalido = (res, errores) => res.status(400).json({ error: 'Datos inválidos', detalles: errores });
 
   api.get('/tareas', (req, res) => {
-    const { estado, prioridad } = req.query;
+    const { estado, prioridad, q } = req.query;
+    if (q !== undefined && typeof q !== 'string') return invalido(res, ['El término de búsqueda debe ser texto']);
     if (estado !== undefined && !ESTADOS.includes(estado)) return invalido(res, [`Estado inválido: debe ser uno de ${ESTADOS.join(', ')}`]);
     if (prioridad !== undefined && !PRIORIDADES.includes(prioridad)) return invalido(res, [`Prioridad inválida: debe ser una de ${PRIORIDADES.join(', ')}`]);
-    res.json(repo.listar({ estado, prioridad }));
+    res.json(repo.listar({ estado, prioridad, q: q ? q.trim() : undefined }));
   });
 
   api.get('/tareas/:id', (req, res) => {
@@ -131,8 +132,7 @@ function createApp({ db = openDatabase(), logger = createLogger() } = {}) {
   api.use((_req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));
   app.use('/api', api);
 
-  // --- Manejo de errores ---
-  // eslint-disable-next-line no-unused-vars
+  //Manejo de errores 
   app.use((err, req, res, _next) => {
     if (err.type === 'entity.parse.failed') {
       return res.status(400).json({ error: 'JSON malformado', detalles: ['El cuerpo de la solicitud no es JSON válido'] });
